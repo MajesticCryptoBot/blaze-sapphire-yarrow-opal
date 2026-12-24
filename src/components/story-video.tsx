@@ -5,7 +5,7 @@ type StoryVideoProps = {
   id: number;
   mimeType?: string | null;
   videoUrl?: string | null;
-  size?: "wire" | "article" | "card";
+  size?: "wire" | "article" | "square";
 };
 
 export function StoryVideo({ id, mimeType = "video/mp4", videoUrl, size = "article" }: StoryVideoProps) {
@@ -54,7 +54,7 @@ export function StoryVideo({ id, mimeType = "video/mp4", videoUrl, size = "artic
         ref={ref}
         className={cn(
           "w-full bg-black object-contain",
-          size === "card" ? "max-h-[220px]" : size === "wire" ? "max-h-[420px]" : "max-h-[560px]",
+          size === "square" ? "aspect-square" : size === "wire" ? "max-h-[420px]" : "max-h-[560px]",
         )}
         src={src}
         muted

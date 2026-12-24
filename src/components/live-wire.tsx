@@ -8,7 +8,12 @@ import { useMarketCharts } from "@/components/use-market-charts";
 import { PRICE_REFRESH_MS, fetchBinanceMarkets, type MarketQuote } from "@/lib/binance-markets";
 import { formatTime } from "@/lib/news";
 import { storyPath } from "@/lib/story-url";
-import { TELEGRAM_CHANNEL, TELEGRAM_URL, splitHeadline, type TelegramPost } from "@/lib/telegram-feed";
+import {
+  TELEGRAM_CHANNEL,
+  TELEGRAM_URL,
+  splitHeadline,
+  type TelegramPost,
+} from "@/lib/telegram-feed";
 import { cn } from "@/lib/utils";
 
 function formatPrice(value: number) {
@@ -84,15 +89,18 @@ export function LiveWire({ latest }: { latest?: TelegramPost }) {
           <article className="py-5">
             {latest.hasVideo ? (
               <div className="mb-4">
-                <StoryVideo id={latest.id} mimeType={latest.videoMimeType} videoUrl={latest.videoUrl} size="wire" />
+                <StoryVideo
+                  id={latest.id}
+                  mimeType={latest.videoMimeType}
+                  videoUrl={latest.videoUrl}
+                  size="wire"
+                />
               </div>
             ) : latest.hasPhoto ? (
               <div className="mb-4">
-                <StoryPhotos
-                  id={latest.id}
-                  hasPhoto={latest.hasPhoto}
-                  hasPhoto2={latest.hasPhoto2}
-                />
+                <div className="mx-auto max-w-[420px] overflow-hidden rounded-xl">
+                  <StoryPhotos id={latest.id} hasPhoto hasPhoto2={latest.hasPhoto2} />
+                </div>
               </div>
             ) : null}
 
@@ -101,7 +109,9 @@ export function LiveWire({ latest }: { latest?: TelegramPost }) {
             </h2>
 
             {dek ? (
-              <p className="mt-3 line-clamp-5 font-news text-base leading-[1.6] text-muted">{dek}</p>
+              <p className="mt-3 line-clamp-5 font-news text-base leading-[1.6] text-muted">
+                {dek}
+              </p>
             ) : null}
 
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[10px] uppercase tracking-wide text-subtle">

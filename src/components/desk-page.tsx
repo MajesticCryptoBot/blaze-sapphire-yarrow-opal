@@ -316,16 +316,11 @@ export function DeskPage({ section }: { section: DeskSection }) {
               From the tape
             </p>
           ) : null}
-          <div className={section.slug === "fun-facts" ? "mt-4" : "mt-8"}>
-            <ArticleCard article={lead} featured from={section.slug} />
+          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {[lead, ...rest].map((article) => (
+              <ArticleCard key={article.slug} article={article} from={section.slug} />
+            ))}
           </div>
-          {rest.length > 0 ? (
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {rest.map((article) => (
-                <ArticleCard key={article.slug} article={article} from={section.slug} />
-              ))}
-            </div>
-          ) : null}
         </>
       )}
     </main>

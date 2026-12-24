@@ -29,28 +29,29 @@ export function ArticleCard({
   const storyHref = from ? `${path}?from=${encodeURIComponent(from)}` : path;
   const hasVideo = Boolean(article._telegramId && article._hasVideo);
   const hasPhotos = Boolean(article._telegramId && article._hasPhoto);
-  const hasMedia = hasVideo || hasPhotos;
 
   return (
-    <article className="overflow-hidden rounded-2xl bg-surface shadow-[var(--shadow-border)] transition-[box-shadow,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:-translate-y-px hover:shadow-[var(--shadow-border-hover)]">
-      {hasMedia && article._telegramId ? (
-        <div className="px-3 pt-3 sm:px-4 sm:pt-4">
+    <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[var(--shadow-border)] transition-[box-shadow,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:-translate-y-px hover:shadow-[var(--shadow-border-hover)]">
+      {/* Every card starts with the same square. The logo sits behind it for stories without media. */}
+      <div className="relative aspect-square w-full bg-elevated">
+        <img
+          src="/asplogo.jpg"
+          alt=""
+          className="absolute inset-0 m-auto size-24 rounded-2xl opacity-50"
+        />
+        <div className="relative">
           {hasVideo ? (
             <StoryVideo
-              id={article._telegramId}
+              id={article._telegramId!}
               mimeType={article._videoMimeType}
               videoUrl={article._videoUrl}
-              size={featured ? "article" : "card"}
+              size="square"
             />
-          ) : (
-            <StoryPhotos
-              id={article._telegramId}
-              hasPhoto={Boolean(article._hasPhoto)}
-              hasPhoto2={Boolean(article._hasPhoto2)}
-            />
-          )}
+          ) : hasPhotos ? (
+            <StoryPhotos id={article._telegramId!} hasPhoto hasPhoto2={article._hasPhoto2} />
+          ) : null}
         </div>
-      ) : null}
+      </div>
 
       <a href={storyHref} className="group block p-5 pb-3 sm:p-6 sm:pb-3">
         <div className="flex items-center justify-between gap-3">
@@ -60,13 +61,7 @@ export function ArticleCard({
           </time>
         </div>
 
-        <h2
-          className={
-            featured
-              ? "mt-4 text-xl font-semibold leading-tight tracking-[-0.02em] text-foreground transition-colors duration-[var(--motion-quick)] group-hover:text-azure sm:text-2xl"
-              : "mt-3 text-lg font-semibold leading-tight tracking-[-0.015em] text-foreground transition-colors duration-[var(--motion-quick)] group-hover:text-azure"
-          }
-        >
+        <h2 className="mt-3 line-clamp-3 text-lg font-semibold leading-snug tracking-[-0.015em] text-foreground transition-colors duration-[var(--motion-quick)] group-hover:text-azure">
           {article.headline}
         </h2>
 
@@ -88,7 +83,7 @@ export function ArticleCard({
           ))}
         </div>
       </a>
-      <div className="px-5 pb-4 sm:px-6">
+      <div className="mt-auto px-5 pb-4 sm:px-6">
         <ShareBar title={article.headline} path={path} />
       </div>
     </article>
