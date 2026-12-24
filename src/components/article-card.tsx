@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import { StoryPhotos } from "@/components/story-photos";
 import { StoryVideo } from "@/components/story-video";
 import { ShareBar } from "@/components/share-bar";
@@ -28,18 +29,17 @@ export function ArticleCard({
   const path = storyPath(article._telegramId ?? slug);
   const storyHref = from ? `${path}?from=${encodeURIComponent(from)}` : path;
   const hasVideo = Boolean(article._telegramId && article._hasVideo);
-  const hasPhotos = Boolean(article._telegramId && article._hasPhoto);
+  // Set when the website has no picture to show although the story says it has one.
+  const [photoMissing, setPhotoMissing] = useState(false);
+  const dropPhoto = useCallback(() => setPhotoMissing(true), []);
+  const hasPhotos = Boolean(article._telegramId && article._hasPhoto) && !photoMissing;
+  const hasMedia = hasVideo || hasPhotos;
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[var(--shadow-border)] transition-[box-shadow,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:-translate-y-px hover:shadow-[var(--shadow-border-hover)]">
-      {/* Every card starts with the same square. The logo sits behind it for stories without media. */}
-      <div className="relative aspect-square w-full bg-elevated">
-        <img
-          src="/asplogo.jpg"
-          alt=""
-          className="absolute inset-0 m-auto size-24 rounded-2xl opacity-50"
-        />
-        <div className="relative">
+      {/* No square at all without media: the text takes the whole card. */}
+      {hasMedia ? (
+        <div className="relative aspect-square w-full bg-elevated">
           {hasVideo ? (
             <StoryVideo
               id={article._telegramId!}
@@ -47,13 +47,21 @@ export function ArticleCard({
               videoUrl={article._videoUrl}
               size="square"
             />
-          ) : hasPhotos ? (
-            <StoryPhotos id={article._telegramId!} hasPhoto hasPhoto2={article._hasPhoto2} />
-          ) : null}
+          ) : (
+            <StoryPhotos
+              id={article._telegramId!}
+              hasPhoto
+              hasPhoto2={article._hasPhoto2}
+              onEmpty={dropPhoto}
+            />
+          )}
         </div>
-      </div>
+      ) : null}
 
-      <a href={storyHref} className="group block p-5 pb-3 sm:p-6 sm:pb-3">
+      <a
+        href={storyHref}
+        className={`group flex flex-col p-5 pb-3 sm:p-6 sm:pb-3 ${hasMedia ? "" : "flex-1"}`}
+      >
         <div className="flex items-center justify-between gap-3">
           <TagBadge tag={article.tag} />
           <time className="text-[11px] font-medium tabular-nums text-subtle">
@@ -61,11 +69,15 @@ export function ArticleCard({
           </time>
         </div>
 
-        <h2 className="mt-3 line-clamp-3 text-lg font-semibold leading-snug tracking-[-0.015em] text-foreground transition-colors duration-[var(--motion-quick)] group-hover:text-azure">
+        <h2
+          className={`font-semibold leading-snug ${hasMedia ? "mt-3 line-clamp-3 text-lg" : "mt-6 text-2xl"} tracking-[-0.015em] text-foreground transition-colors duration-[var(--motion-quick)] group-hover:text-azure`}
+        >
           {article.headline}
         </h2>
 
-        <p className="mt-3 font-news text-[15px] leading-[1.6] text-muted line-clamp-3">
+        <p
+          className={`font-news leading-[1.7] text-muted ${hasMedia ? "mt-3 line-clamp-3 text-[15px]" : "mt-5 line-clamp-[12] text-[17px]"}`}
+        >
           {article.dek}
         </p>
 
