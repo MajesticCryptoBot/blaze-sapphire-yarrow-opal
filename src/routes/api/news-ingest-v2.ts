@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getSql } from "@/lib/db";
+import { dbSource, getSql } from "@/lib/db";
 
 const INGEST_VERSION = "ASP-INGEST-V14-BLOB-VIDEO-20260911";
 const CANONICAL_CHANNEL = "AlphaSignalsPro";
@@ -23,11 +23,29 @@ function authenticated(request: Request): boolean {
 }
 
 async function ensureVideoColumns(sql: Awaited<ReturnType<typeof getSql>>) {
-  const columns = await sql.query<{ name: string }>("PRAGMA table_info(telegram_posts)");
-  const names = new Set(columns.map((row) => String(row.name)));
-  if (!names.has("video_data")) await sql.query("ALTER TABLE telegram_posts ADD COLUMN video_data BLOB");
-  if (!names.has("video_mime_type")) await sql.query("ALTER TABLE telegram_posts ADD COLUMN video_mime_type TEXT");
-  if (!names.has("video_url")) await sql.query("ALTER TABLE telegram_posts ADD COLUMN video_url TEXT");
+  // Backend-agnostic column check: Turso (SQLite) speaks PRAGMA, PGLite/Postgres
+  // must go through information_schema. The 0004 migration covers fresh
+  // Postgres databases; this guard repairs pre-existing ones either way.
+  let names: Set<string>;
+  try {
+    const pragmaRows = await sql.query<{ name: string }>("PRAGMA table_info(telegram_posts)");
+    names = new Set(pragmaRows.map((row) => String(row.name)));
+  } catch {
+    const schemaRows = await sql.query<{ column_name: string }>(
+      "select column_name from information_schema.columns where table_name = 'telegram_posts'",
+    );
+    names = new Set(schemaRows.map((row) => String(row.column_name)));
+  }
+  const blobType = dbSource === "turso" ? "BLOB" : "bytea";
+  if (!names.has("video_data")) {
+    await sql.query(`ALTER TABLE telegram_posts ADD COLUMN video_data ${blobType}`);
+  }
+  if (!names.has("video_mime_type")) {
+    await sql.query("ALTER TABLE telegram_posts ADD COLUMN video_mime_type TEXT");
+  }
+  if (!names.has("video_url")) {
+    await sql.query("ALTER TABLE telegram_posts ADD COLUMN video_url TEXT");
+  }
 }
 
 export const Route = createFileRoute("/api/news-ingest-v2")({

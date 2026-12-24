@@ -98,9 +98,12 @@ export function LiveWire({ latest }: { latest?: TelegramPost }) {
               </div>
             ) : latest.hasPhoto ? (
               <div className="mb-4">
-                <div className="mx-auto max-w-[420px] overflow-hidden rounded-xl">
-                  <StoryPhotos id={latest.id} hasPhoto hasPhoto2={latest.hasPhoto2} />
-                </div>
+                <StoryPhotos
+                  id={latest.id}
+                  hasPhoto
+                  hasPhoto2={latest.hasPhoto2}
+                  className="mx-auto max-w-[420px]"
+                />
               </div>
             ) : null}
 

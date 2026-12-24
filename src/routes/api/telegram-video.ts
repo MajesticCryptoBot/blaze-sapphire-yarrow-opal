@@ -21,6 +21,10 @@ export const Route = createFileRoute("/api/telegram-video")({
         const bytes = row.video_data instanceof Uint8Array
           ? row.video_data
           : new Uint8Array(row.video_data as unknown as ArrayBuffer);
+        // Copy into a plain ArrayBuffer: TS rejects Uint8Array<ArrayBufferLike>
+        // as a Response body, and request bodies may not be a shared buffer.
+        const asBody = (view: Uint8Array) =>
+          view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength) as ArrayBuffer;
         const mime = row.video_mime_type || "video/mp4";
         const range = request.headers.get("range");
         const match = range ? /bytes=(\d+)-(\d*)/.exec(range) : null;
@@ -35,7 +39,7 @@ export const Route = createFileRoute("/api/telegram-video")({
             });
           }
           const slice = bytes.slice(start, end + 1);
-          return new Response(slice, {
+          return new Response(asBody(slice), {
             status: 206,
             headers: {
               "Content-Type": mime,
@@ -49,7 +53,7 @@ export const Route = createFileRoute("/api/telegram-video")({
           });
         }
 
-        return new Response(bytes, {
+        return new Response(asBody(bytes), {
           headers: {
             "Content-Type": mime,
             "Content-Length": String(bytes.byteLength),

@@ -37,25 +37,27 @@ export function ArticleCard({
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[var(--shadow-border)] transition-[box-shadow,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:-translate-y-px hover:shadow-[var(--shadow-border-hover)]">
-      {/* No square at all without media: the text takes the whole card. */}
+      {/* Media sits at the photo's own aspect ratio; no forced square. */}
       {hasMedia ? (
-        <div className="relative aspect-square w-full bg-elevated">
-          {hasVideo ? (
+        hasVideo ? (
+          <div className="w-full bg-elevated">
             <StoryVideo
               id={article._telegramId!}
               mimeType={article._videoMimeType}
               videoUrl={article._videoUrl}
               size="square"
             />
-          ) : (
-            <StoryPhotos
-              id={article._telegramId!}
-              hasPhoto
-              hasPhoto2={article._hasPhoto2}
-              onEmpty={dropPhoto}
-            />
-          )}
-        </div>
+          </div>
+        ) : (
+          <StoryPhotos
+            id={article._telegramId!}
+            hasPhoto
+            hasPhoto2={article._hasPhoto2}
+            onEmpty={dropPhoto}
+            variant="card"
+            className="rounded-none"
+          />
+        )
       ) : null}
 
       <a

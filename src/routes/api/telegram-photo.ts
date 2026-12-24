@@ -18,8 +18,14 @@ export const Route = createFileRoute("/api/telegram-photo")({
         const bytes = row.photo_data instanceof Uint8Array
           ? row.photo_data
           : new Uint8Array(row.photo_data as unknown as ArrayBuffer);
+        // Copy into a plain ArrayBuffer: TS rejects Uint8Array<ArrayBufferLike>
+        // as a Response body, and browsers may reject a view on a shared buffer.
+        const body = bytes.buffer.slice(
+          bytes.byteOffset,
+          bytes.byteOffset + bytes.byteLength,
+        ) as ArrayBuffer;
 
-        return new Response(bytes, {
+        return new Response(body, {
           headers: {
             "Content-Type": row.photo_mime_type || "image/jpeg",
             "Cache-Control": "public, max-age=86400, immutable",

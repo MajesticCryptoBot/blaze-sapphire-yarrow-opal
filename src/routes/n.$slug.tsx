@@ -107,9 +107,7 @@ function ArticlePage() {
           </div>
         ) : post.hasPhoto ? (
           <div className="mt-6">
-            <div className="mx-auto max-w-[420px] overflow-hidden rounded-xl">
-              <StoryPhotos id={post.id} hasPhoto hasPhoto2={post.hasPhoto2} />
-            </div>
+            <StoryPhotos id={post.id} hasPhoto hasPhoto2={post.hasPhoto2} className="max-w-[560px]" />
           </div>
         ) : null}
 
