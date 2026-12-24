@@ -92,7 +92,6 @@ export function LiveWire({ latest }: { latest?: TelegramPost }) {
                   id={latest.id}
                   hasPhoto={latest.hasPhoto}
                   hasPhoto2={latest.hasPhoto2}
-                  size="wire"
                 />
               </div>
             ) : null}
