@@ -95,7 +95,6 @@ function ArticlePage() {
               id={post.id}
               hasPhoto={post.hasPhoto}
               hasPhoto2={post.hasPhoto2}
-              size="article"
             />
           </div>
         ) : null}
