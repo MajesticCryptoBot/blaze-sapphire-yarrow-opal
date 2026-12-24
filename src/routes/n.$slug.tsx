@@ -8,7 +8,13 @@ import { StoryVideo } from "@/components/story-video";
 import { TagBadge } from "@/components/tag-badge";
 import { isDeskSlug } from "@/lib/desk-sections";
 import { formatTime } from "@/lib/news";
-import { parsePublicId, splitHeadline, tagFromText, getTelegramPost, type TelegramPost } from "@/lib/telegram-feed";
+import {
+  parsePublicId,
+  splitHeadline,
+  tagFromText,
+  getTelegramPost,
+  type TelegramPost,
+} from "@/lib/telegram-feed";
 import { storyPath } from "@/lib/story-url";
 
 export const Route = createFileRoute("/n/$slug")({
@@ -35,7 +41,8 @@ export const Route = createFileRoute("/n/$slug")({
 });
 
 function StoryBack({ from }: { from: string }) {
-  const className = "inline-flex h-11 items-center gap-2 text-sm text-muted transition-colors hover:text-azure";
+  const className =
+    "inline-flex h-11 items-center gap-2 text-sm text-muted transition-colors hover:text-azure";
 
   if (from && isDeskSlug(from)) {
     return (
@@ -79,23 +86,30 @@ function ArticlePage() {
       <article className="mt-6 max-w-3xl">
         <div className="flex flex-wrap items-center gap-3">
           <TagBadge tag={tag} />
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-subtle">Telegram</span>
-          <time className="font-mono text-[11px] tabular-nums text-subtle">{formatTime(post.publishedAt)} UTC</time>
+          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-subtle">
+            Telegram
+          </span>
+          <time className="font-mono text-[11px] tabular-nums text-subtle">
+            {formatTime(post.publishedAt)} UTC
+          </time>
         </div>
 
         <h1 className="mt-4 font-display text-3xl font-medium sm:text-4xl">{headline}</h1>
 
         {post.hasVideo ? (
           <div className="mt-6">
-            <StoryVideo id={post.id} mimeType={post.videoMimeType} videoUrl={post.videoUrl} size="article" />
+            <StoryVideo
+              id={post.id}
+              mimeType={post.videoMimeType}
+              videoUrl={post.videoUrl}
+              size="article"
+            />
           </div>
         ) : post.hasPhoto ? (
           <div className="mt-6">
-            <StoryPhotos
-              id={post.id}
-              hasPhoto={post.hasPhoto}
-              hasPhoto2={post.hasPhoto2}
-            />
+            <div className="mx-auto max-w-[420px] overflow-hidden rounded-xl">
+              <StoryPhotos id={post.id} hasPhoto hasPhoto2={post.hasPhoto2} />
+            </div>
           </div>
         ) : null}
 
@@ -115,8 +129,15 @@ function ArticlePage() {
 
         {post.messageUrl ? (
           <div className="mt-8 rounded-md border border-border bg-surface p-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">Original source</p>
-            <a href={post.messageUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-sm text-primary hover:underline">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+              Original source
+            </p>
+            <a
+              href={post.messageUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-flex items-center gap-1 text-sm text-primary hover:underline"
+            >
               View on Telegram →
             </a>
           </div>

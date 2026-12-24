@@ -90,8 +90,6 @@ function Home() {
     return filterAndRankArticles(inCategory, q).slice(0, 40);
   }, [q, cat, allArticles]);
 
-  const [lead, ...rest] = filtered.slice(0, 20);
-
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
       <section className="border-b border-border/70 pb-10 sm:pb-12">
@@ -134,30 +132,17 @@ function Home() {
         </div>
       </div>
 
-      {lead ? (
-        <div className="mt-8 grid gap-5 lg:grid-cols-5">
-          <div className="lg:col-span-3">
-            <ArticleCard article={lead} featured />
-          </div>
-          <aside className="flex flex-col gap-5 lg:col-span-2">
-            {rest.slice(0, 2).map((a) => (
-              <ArticleCard key={a.slug} article={a} />
-            ))}
-          </aside>
+      {filtered.length > 0 ? (
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.slice(0, 20).map((a) => (
+            <ArticleCard key={a.slug} article={a} />
+          ))}
         </div>
       ) : (
         <p className="mt-12 text-sm text-muted">
           {loaded ? "No stories match that filter." : "Loading the wire…"}
         </p>
       )}
-
-      {rest.length > 2 ? (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {rest.slice(2).map((a) => (
-            <ArticleCard key={a.slug} article={a} />
-          ))}
-        </div>
-      ) : null}
 
       <section id="about" className="mt-20 rounded-2xl bg-surface p-7 shadow-[var(--shadow-border)] sm:p-9">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-subtle">The desk</p>
