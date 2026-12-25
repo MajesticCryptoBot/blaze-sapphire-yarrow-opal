@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Sparkline } from "@/components/sparkline";
 import { LiveChart } from "@/components/live-chart";
+import { MoverNotesPanel } from "@/components/mover-notes-panel";
 import { useMarketCharts } from "@/components/use-market-charts";
 import { PRICE_REFRESH_MS, fetchBinanceMarkets, type MarketQuote } from "@/lib/binance-markets";
 import { cn } from "@/lib/utils";
@@ -81,7 +82,11 @@ function Markets() {
         Live Binance quotes, refreshed every five seconds, for majors, alts, and bStocks.
       </p>
 
-      <LiveChart className="mt-8" />
+      {/* Chart beside the desk's read on the strongest 24h moves. */}
+      <div className="mt-8 grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+        <LiveChart />
+        <MoverNotesPanel />
+      </div>
 
       <div className="mt-8 overflow-x-auto rounded-lg border border-border">
         <table className="w-full min-w-[720px] text-left">

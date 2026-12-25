@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ArticleCard } from "@/components/article-card";
+import { EventCountdownCard } from "@/components/event-countdown";
+import { FearGreedCard } from "@/components/fear-greed-card";
 import { LiveChart } from "@/components/live-chart";
 import { LiveWire } from "@/components/live-wire";
 import { WatchListBar } from "@/components/watch-list-bar";
@@ -100,7 +102,16 @@ function Home() {
 
       <WatchListBar />
       <LiveWire latest={posts[0]} />
-      <LiveChart className="mt-6" />
+
+      {/* Market pulse: live chart beside the sentiment gauge + macro print.
+          Same 1.5fr/1fr rhythm as the wire section above. */}
+      <section aria-label="Market pulse" className="mt-6 grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+        <LiveChart />
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
+          <FearGreedCard />
+          <EventCountdownCard />
+        </div>
+      </section>
 
       <div id="feed" className="mt-12 flex scroll-mt-24 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative w-full max-w-md">
