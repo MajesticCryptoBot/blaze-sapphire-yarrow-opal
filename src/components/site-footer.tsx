@@ -15,9 +15,12 @@ export function SiteFooter() {
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:items-end">
-          <div className="flex items-center gap-4 text-sm text-muted">
+          <div className="flex flex-wrap items-center gap-4 text-sm text-muted sm:justify-end">
             <Link to="/" search={{ q: "" }} className="transition-colors hover:text-azure">
               Wire
+            </Link>
+            <Link to="/archive" className="transition-colors hover:text-azure">
+              Archive
             </Link>
             <Link to="/markets" className="transition-colors hover:text-azure">
               Markets
