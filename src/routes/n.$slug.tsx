@@ -1,11 +1,9 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useRef } from "react";
-import { DeskTake } from "@/components/desk-take";
 import { GlossaryText } from "@/components/glossary-text";
 import { StoryStickyBar } from "@/components/story-sticky-bar";
 import { RelatedDesks } from "@/components/related-desks";
-import { ShareBar } from "@/components/share-bar";
 import { StoryPhotos } from "@/components/story-photos";
 import { StoryVideo } from "@/components/story-video";
 import { TagBadge } from "@/components/tag-badge";
@@ -123,12 +121,6 @@ function ArticlePage() {
               <GlossaryText text={paragraph} />
             </p>
           ))}
-        </div>
-
-        <DeskTake headline={headline} dek={dek} />
-
-        <div className="mt-6 border-t border-border pt-2">
-          <ShareBar title={headline} path={path} />
         </div>
 
         <RelatedDesks text={post.text} />
