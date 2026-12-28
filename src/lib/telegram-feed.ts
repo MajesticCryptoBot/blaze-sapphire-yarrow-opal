@@ -138,7 +138,12 @@ export function splitHeadline(text: string) {
   return { headline, dek, body: lines.slice(1) };
 }
 
-export async function listTelegramPosts(limit = 10): Promise<TelegramPost[]> {
+/**
+ * Wire feed for the homepage and the archive. `limit` is clamped per request so a
+ * single response stays light; `offset` pages back through the full history so
+ * no story ever falls off the site once it has been published.
+ */
+export async function listTelegramPosts(limit = 10, offset = 0): Promise<TelegramPost[]> {
   const sql = await getSql();
   const rows = await sql.query<PostRow>(
     `select message_id, text, published_at, message_url,
@@ -150,10 +155,51 @@ export async function listTelegramPosts(limit = 10): Promise<TelegramPost[]> {
        from telegram_posts
       where lower(replace(coalesce(chat_username, ''), '@', '')) = $1
       order by published_at desc
-      limit $2`,
-    [CHANNEL_KEY, Math.min(Math.max(limit, 1), 80)],
+      limit $2
+      offset $3`,
+    [CHANNEL_KEY, Math.min(Math.max(limit, 1), 200), Math.max(offset, 0)],
   );
   return rows.map(mapRow);
+}
+
+export type ArchiveStats = {
+  total: number;
+  oldest: string | null;
+  newest: string | null;
+};
+
+/**
+ * Total stories on file plus the first and last publish dates. One round trip
+ * so the archive header can state its coverage without a second query.
+ * `count/min/max` behave identically on SQLite (Turso) and Postgres (PGLite);
+ * the returned value may be a Date object (PGLite timestamptz) or a string.
+ */
+export async function getArchiveStats(): Promise<ArchiveStats> {
+  const sql = await getSql();
+  const rows = await sql.query<{
+    total: number | string;
+    oldest: string | Date | null;
+    newest: string | Date | null;
+  }>(
+    `select count(*) as total,
+            min(published_at) as oldest,
+            max(published_at) as newest
+       from telegram_posts
+      where lower(replace(coalesce(chat_username, ''), '@', '')) = $1`,
+    [CHANNEL_KEY],
+  );
+  const row = rows[0];
+  if (!row) return { total: 0, oldest: null, newest: null };
+  const toIso = (value: string | Date | null): string | null => {
+    if (value === null || value === undefined) return null;
+    const parsed = new Date(value as string | number);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  };
+  return {
+    total: Number(row.total ?? 0),
+    oldest: toIso(row.oldest),
+    newest: toIso(row.newest),
+  };
 }
 
 export async function getTelegramPost(id: number): Promise<TelegramPost | null> {
