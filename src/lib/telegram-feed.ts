@@ -50,112 +50,11 @@ export function parsePublicId(slug: string): number | null {
   return id;
 }
 
-/**
- * Urgency tag for a post.
- *
- * The legacy wire relied on literal prefixes ("BREAKING ..."), which the
- * current core-news rewrite never sends — so every story fell back to NEW.
- * The tag is now read from what the story actually says (headline + summary
- * together), strictest meaning first:
- *
- *   BREAKING — hard shocks: crashes, record moves, big % prints, hacks,
- *              lawsuits, bankruptcies, halts, rate decisions, war events.
- *   ALERT    — risk and warnings: threats, vulnerabilities, scams, fears,
- *              delistings, whale anomalies, recession / contagion talk.
- *   JUST IN  — fresh first-time news: launches, plans, deals, funding,
- *              listings, upgrades, appointments, approvals.
- *   NEW      — steady reporting: routine data, analysis, explainers.
- *
- * The old prefixes still win if they ever appear again (defensive only).
- */
 export function tagFromText(text: string): NewsTag {
-  const raw = text.trim().toUpperCase();
-  if (raw.startsWith("JUST IN")) return "JUST IN";
-  if (raw.startsWith("BREAKING")) return "BREAKING";
-  if (raw.startsWith("ALERT")) return "ALERT";
-
-  const lower = text.toLowerCase();
-  const has = (pattern: RegExp) => {
-    pattern.lastIndex = 0;
-    return pattern.test(lower);
-  };
-
-  // BREAKING — shocks the market cannot ignore.
-  if (
-    has(
-      /\b(?:crash(?:es|ed|ing)?|plunge(?:s|d)?|plummet\w*|tumble\w*|crater\w*|nosedive\w*|collapse[ds]?|bursts?|flash crash|free ?falls?|capitulat\w*|liquidation\w*|selloffs?|sell[- ]offs?|wiped out|dumps?)\b/,
-    ) ||
-    has(/\b(?:drops?|falls?|sinks?|slides?|slips?|loses?)\s+(?:to|below|under|past)\b/) ||
-    has(/\b(?:soars?|skyrocket\w*|rockets?|moon(?:s|ed|shot|ing)?|parabolic)\b|\b(?<!\ba\s)(?<!\ban\s)(?<!\bthe\s)(?:surges?|spikes?)(?!\s+(?:in|of)\b)/) ||
-    has(/\b(?:breaks?|smash\w*|shatter\w*|breach(?:es|ed)?)\s+(?:above|below|through|past)\b/) ||
-    has(/\b(?:breaks?|crosses?|tops?|clears?|breaches?)\s+\$[\d.]+/) ||
-    has(/\b(?:all[- ]time (?:high|low)s?|record (?:high|low)s?|new (?:high|low)s?|ath|new record)\b/) ||
-    has(
-      /\b(?:up|down|gains?|loses?|jumps?|drops?|rallies|surges?|slumps?|tumbles?|spikes?|soars?|plunges?|falls?|climbs?|sinks?)\s+(?:by\s+)?\d{2,3}(?:\.\d+)?\s?(?:%|percent)/,
-    ) ||
-    has(/\b(?:hack(?:s|ed|ers?)?|exploit(?:s|ed|ing)?|drain(?:s|ed|ing)?|stolen|steals?|heist|siphon\w*|outages?)\b/) ||
-    has(
-      /\b(?:sues?|sued|lawsuits?|charged|charges?|arrest\w*|indict\w*|convicted|pleads?|guilty|sentenced|subpoena\w*|seizes?|raided|crackdowns?|cracks? down|bans?|banned|banning)\b/,
-    ) ||
-    has(
-      /\b(?:bankrupt\w*|insolven\w*|halts?\s+(?:all\s+)?(?:trading|withdrawals?|deposits?|operations)|suspends?\s+withdrawals?|defaults?|receivership|ceases? operations|shuts? down|bail(?:ed|s)? out|bailout)\b/,
-    ) ||
-    has(
-      /\b(?:rate cut|rate hike|cuts?\s+(?:rates?|(?:by\s+)?\d+\s+basis points)|hikes?\s+(?:rates?|(?:by\s+)?\d+\s+basis points)|emergency (?:rate|meeting|action|measure|shutdown|cut))\b/,
-    ) ||
-    has(
-      /\b(?:declares? war|war (?:breaks|erupts)|missile\w*|airstrike\w*|invad\w*|invasion|terror\w*|explosions?|killed|massacr\w*)\b/,
-    ) ||
-    has(/\b(?:dies|dead|death of|passed away)\b/) ||
-    has(
-      /\b(?:earnings|payrolls?|cpi|gdp|jobs report|retail sales?)\s+(?:miss(?:es)?|beat(?:s)?|blowout)|(?:miss(?:es)?|beat(?:s)?|tops?)\s+(?:estimates|expectations|forecasts|consensus)|(?:above|below|versus)\s+(?:estimates|expectations|forecasts|consensus)\b/,
-    )
-  ) {
-    return "BREAKING";
-  }
-
-  // ALERT — risks and warnings worth flagging.
-  if (
-    has(
-      /\b(?:warns?|warning\w*|red flags?|caution\w*|careful|vigilan\w*|at risk|risks? of|danger\w*|threat(?:s|ening|ened)?|threaten\w*|menace)\b/,
-    ) ||
-    has(
-      /\b(?:vulnerab\w*|zero[- ]day|malware|ransomware|keylogger\w*|backdoor\w*|security flaws?|(?:critical|severe|major) bugs?|expos\w*|leak\w*|doxx\w*)\b/,
-    ) ||
-    has(
-      /\b(?:scam\w*|phishing\w*|fraud(?:ulent)?|fake (?:wallets?|sites?|apps?|exchanges?|tokens?|airdrops?)|impersonat\w*|pig[- ]butchering|drainers?|rug ?pull\w*|suspicious)\b/,
-    ) ||
-    has(
-      /\b(?:delist\w*|downgrad\w*|recession|bank run|contagion|sparks?\s+(?:fears|concerns)|fears?\s+(?:of|grow|mount)|raises?\s+(?:fears|concerns)|loom\w*|overheating|bubbles?)\b/,
-    ) ||
-    has(/\bwhale\s+(?:dumps|sold|sells|moves|transfer\w*|alerts?)\b/)
-  ) {
-    return "ALERT";
-  }
-
-  // JUST IN — fresh, first-time developments.
-  if (
-    has(
-      /\b(?:launch(?:es|ed|ing)?|unveil\w*|announc\w*|reveal\w*|introduc\w*|debut\w*|rolls? out|rollout|ships?|shipped|releas\w*|go(?:es)? live|go(?:es)? public|opens?\s+(?:applications|registrations?|trading))\b/,
-    ) ||
-    has(
-      /\b(?:plans?|planning|prepares?|poised to|set to|aims? to|hopes? to|eyes|mulls?|consider\w*|in talks|talks?\s+(?:with|over|resume\w*)|weighs?|reportedly|slated|propos\w*|approv\w*|reject\w*)\b/,
-    ) ||
-    has(
-      /\b(?:raises?|raised|investments?|invests?|secures?\s+\$|backed by|valuations?|ipo|files?\s+(?:for|to|paperwork))\b|\b(?:funding (?:round|event|deal)s?|new funding|in funding)\b|\bbacks?\s+(?!in\b|on\b|up\b|down\b|out\b|at\b|from\b|to\b|with\b|for\b|away\b)/,
-    ) ||
-    has(
-      /\b(?:partners?(?:hip|ed|ing|s)?|teams?\s+(?:up|with)|signs?\s+(?:a|an|the|multi|new|\$)|signing|deals?|agreements?|pacts?|alliances?|collaborat\w*|acquir\w*|mergers?|takeovers?|buys?\s+out|to acquire|to buy|purchases?|leases?|books?\s+\$)\b/,
-    ) ||
-    has(
-      /\b(?:upgrad\w*|testnets?|mainnets?|hard forks?|integrat\w*|adds?\s+(?:support|bitcoin|crypto|stablecoins?|trading|tokens?)|adopts?|adoption|list(?:s|ed|ing)?|relist\w*|enables?|enabled|support for)\b/,
-    ) ||
-    has(/\b(?:appoints?|nominat\w*|hires?|named|joins?|steps? down|resign\w*|elected|sworn in)\b/)
-  ) {
-    return "JUST IN";
-  }
-
-  // NEW — the calm default: routine data, analysis, explainers.
+  const head = text.trim().toUpperCase();
+  if (head.startsWith("JUST IN")) return "JUST IN";
+  if (head.startsWith("BREAKING")) return "BREAKING";
+  if (head.startsWith("ALERT")) return "ALERT";
   return "NEW";
 }
 
