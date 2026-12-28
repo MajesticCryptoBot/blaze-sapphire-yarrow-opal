@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { ArrowRight, ChevronDown, Loader2, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ArticleCard } from "@/components/article-card";
 import { EventCountdownCard } from "@/components/event-countdown";
@@ -12,6 +12,9 @@ import { CATEGORIES, type Article } from "@/lib/news";
 import { filterAndRankArticles } from "@/lib/search";
 import { TELEGRAM_URL, categoryFromText, splitHeadline, tagFromText, type TelegramPost } from "@/lib/telegram-feed";
 import { cn } from "@/lib/utils";
+
+const PAGE_SIZE = 20;
+const FETCH_LIMIT = 80;
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -56,7 +59,14 @@ function Home() {
   const [q, setQ] = useState(searchQuery);
   const [cat, setCat] = useState<(typeof CATEGORIES)[number]>("All");
   const [posts, setPosts] = useState<TelegramPost[]>([]);
+  // Older pages fetched on demand by "Load more" — kept separate so the 30s
+  // live poll can keep refreshing the top of the wire without dropping them.
+  const [older, setOlder] = useState<TelegramPost[]>([]);
+  const [total, setTotal] = useState<number | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [reachedEnd, setReachedEnd] = useState(false);
 
   useEffect(() => {
     setQ(searchQuery);
@@ -68,8 +78,11 @@ function Home() {
       try {
         const response = await fetch("/api/news");
         if (!response.ok) throw new Error("news request failed");
-        const payload = (await response.json()) as { posts?: TelegramPost[] };
-        if (active) setPosts(payload.posts ?? []);
+        const payload = (await response.json()) as { posts?: TelegramPost[]; total?: number };
+        if (active) {
+          setPosts(payload.posts ?? []);
+          if (typeof payload.total === "number" && payload.total > 0) setTotal(payload.total);
+        }
       } catch {
         if (active) setPosts([]);
       } finally {
@@ -84,13 +97,71 @@ function Home() {
     };
   }, []);
 
-  const allArticles = useMemo(() => posts.map(toArticle), [posts]);
+  const allPosts = useMemo(() => {
+    const seen = new Set<number>();
+    const merged: TelegramPost[] = [];
+    for (const post of [...older, ...posts]) {
+      if (seen.has(post.id)) continue;
+      seen.add(post.id);
+      merged.push(post);
+    }
+    merged.sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : a.publishedAt > b.publishedAt ? -1 : 0));
+    return merged;
+  }, [posts, older]);
+
+  const allArticles = useMemo(() => allPosts.map(toArticle), [allPosts]);
 
   const filtered = useMemo(() => {
     const inCategory =
       cat === "All" ? allArticles : allArticles.filter((a) => a.category === cat);
-    return filterAndRankArticles(inCategory, q).slice(0, 40);
+    return filterAndRankArticles(inCategory, q);
   }, [q, cat, allArticles]);
+
+  const shown = filtered.slice(0, visible);
+  const hasLocalMore = shown.length < filtered.length;
+  const hasServerMore = !reachedEnd && (total === null ? true : allPosts.length < total);
+  const canLoadMore = hasLocalMore || hasServerMore;
+  const showCounter = cat === "All" && !q.trim() && total !== null && total > 0;
+
+  const loadMore = async () => {
+    if (loadingMore) return;
+    if (hasLocalMore) {
+      setVisible((value) => value + PAGE_SIZE);
+      return;
+    }
+    if (!hasServerMore) return;
+    setLoadingMore(true);
+    try {
+      const response = await fetch(`/api/news?limit=${FETCH_LIMIT}&offset=${allPosts.length}`);
+      if (!response.ok) throw new Error("news request failed");
+      const payload = (await response.json()) as { posts?: TelegramPost[]; total?: number };
+      if (typeof payload.total === "number") setTotal(payload.total);
+      const fresh = payload.posts ?? [];
+      const known = new Set(allPosts.map((post) => post.id));
+      const newCount = fresh.filter((post) => !known.has(post.id)).length;
+      if (newCount === 0) {
+        // The server has no further history — never offer the button again.
+        setReachedEnd(true);
+      } else {
+        setOlder((previous) => {
+          const seen = new Set(previous.map((post) => post.id));
+          const merged = [...previous];
+          for (const post of fresh) {
+            if (seen.has(post.id)) continue;
+            seen.add(post.id);
+            merged.push(post);
+          }
+          merged.sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : a.publishedAt > b.publishedAt ? -1 : 0));
+          return merged;
+        });
+        setVisible((value) => value + PAGE_SIZE);
+      }
+    } catch {
+      // Transient network error — leave the button armed so the reader can retry.
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
@@ -144,11 +215,51 @@ function Home() {
       </div>
 
       {filtered.length > 0 ? (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.slice(0, 20).map((a) => (
-            <ArticleCard key={a.slug} article={a} />
-          ))}
-        </div>
+        <>
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {shown.map((a) => (
+              <ArticleCard key={a.slug} article={a} />
+            ))}
+          </div>
+
+          {/* Load more: reveal another page instantly, or page deeper into the
+              archive over the API until every story on file is reachable. */}
+          <div className="mt-10 flex flex-col items-center gap-3">
+            {canLoadMore ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void loadMore()}
+                  disabled={loadingMore}
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-surface px-6 text-sm font-medium text-muted shadow-[var(--shadow-border)] transition-[background-color,border-color,color,transform] duration-[var(--motion-quick)] hover:border-azure hover:bg-azure/10 hover:text-azure active:scale-[0.98] disabled:cursor-default disabled:opacity-60"
+                >
+                  {loadingMore ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <ChevronDown className="size-4" />
+                  )}
+                  {loadingMore ? "Loading more stories…" : "Load more stories"}
+                </button>
+                {showCounter ? (
+                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-subtle">
+                    Showing {shown.length} of {total} briefs
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-muted">You’ve reached the end of the wire.</p>
+                <Link
+                  to="/archive"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-azure transition-colors hover:underline"
+                >
+                  Browse the full archive
+                  <ArrowRight className="size-4" />
+                </Link>
+              </>
+            )}
+          </div>
+        </>
       ) : (
         <p className="mt-12 text-sm text-muted">
           {loaded ? "No stories match that filter." : "Loading the wire…"}
