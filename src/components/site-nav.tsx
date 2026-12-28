@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+  Archive,
   CalendarDays,
   Coins,
   Cpu,
@@ -34,6 +35,7 @@ const SECTIONS = [
   { label: "The Calendar", to: "/calendar" as const, icon: CalendarDays },
   { label: "Fun Facts", to: "/$slug" as const, params: { slug: "fun-facts" }, icon: Lightbulb },
   { label: "Top Movers", to: "/$slug" as const, params: { slug: "top-movers" }, icon: Trophy },
+  { label: "Archive", to: "/archive" as const, icon: Archive },
 ];
 
 type NavContextValue = {
@@ -97,7 +99,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
           );
         }
 
-        if (item.to === "/markets" || item.to === "/calendar") {
+        if (item.to === "/calendar" || item.to === "/archive") {
           return (
             <Link key={item.label} to={item.to} onClick={onNavigate} className={className}>
               <Icon className="size-[18px] shrink-0" strokeWidth={1.8} />
