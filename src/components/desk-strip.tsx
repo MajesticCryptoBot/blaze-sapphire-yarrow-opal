@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 const ITEMS = [
   { label: "Wire", to: "/" as const },
   { label: "Markets", to: "/markets" as const },
+  { label: "Archive", to: "/archive" as const },
   { label: "Bitcoin", to: "/$slug" as const, params: { slug: "bitcoin" } },
   { label: "Ethereum", to: "/$slug" as const, params: { slug: "ethereum" } },
   { label: "Solana", to: "/$slug" as const, params: { slug: "solana" } },
@@ -20,6 +21,7 @@ const ITEMS = [
 function itemHref(item: (typeof ITEMS)[number]) {
   if (item.to === "/") return "/";
   if (item.to === "/markets") return "/markets";
+  if (item.to === "/archive") return "/archive";
   if (item.to === "/glossary") return "/glossary";
   return `/${item.params.slug}`;
 }
@@ -62,6 +64,14 @@ export function DeskStrip() {
           if (item.to === "/glossary") {
             return (
               <Link key={item.label} to="/glossary" className={className}>
+                {item.label}
+              </Link>
+            );
+          }
+
+          if (item.to === "/archive") {
+            return (
+              <Link key={item.label} to="/archive" className={className}>
                 {item.label}
               </Link>
             );
