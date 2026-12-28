@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SlugRouteImport } from './routes/$slug'
+import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as GlossaryRouteImport } from './routes/glossary'
 import { Route as MarketsRouteImport } from './routes/markets'
@@ -35,6 +36,11 @@ const IndexRoute = IndexRouteImport.update({
 const SlugRoute = SlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArchiveRoute = ArchiveRouteImport.update({
+  id: '/archive',
+  path: '/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CalendarRoute = CalendarRouteImport.update({
@@ -116,6 +122,7 @@ const ApiNewsIdRoute = ApiNewsIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
+  '/archive': typeof ArchiveRoute
   '/calendar': typeof CalendarRoute
   '/glossary': typeof GlossaryRoute
   '/markets': typeof MarketsRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
+  '/archive': typeof ArchiveRoute
   '/calendar': typeof CalendarRoute
   '/glossary': typeof GlossaryRoute
   '/markets': typeof MarketsRoute
@@ -155,6 +163,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
+  '/archive': typeof ArchiveRoute
   '/calendar': typeof CalendarRoute
   '/glossary': typeof GlossaryRoute
   '/markets': typeof MarketsRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$slug'
+    | '/archive'
     | '/calendar'
     | '/glossary'
     | '/markets'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$slug'
+    | '/archive'
     | '/calendar'
     | '/glossary'
     | '/markets'
@@ -214,6 +225,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$slug'
+    | '/archive'
     | '/calendar'
     | '/glossary'
     | '/markets'
@@ -234,6 +246,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SlugRoute: typeof SlugRoute
+  ArchiveRoute: typeof ArchiveRoute
   CalendarRoute: typeof CalendarRoute
   GlossaryRoute: typeof GlossaryRoute
   MarketsRoute: typeof MarketsRoute
@@ -264,6 +277,13 @@ declare module '@tanstack/react-router' {
       path: '/$slug'
       fullPath: '/$slug'
       preLoaderRoute: typeof SlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/archive': {
+      id: '/archive'
+      path: '/archive'
+      fullPath: '/archive'
+      preLoaderRoute: typeof ArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/calendar': {
@@ -388,6 +408,7 @@ const ApiNewsRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SlugRoute: SlugRoute,
+  ArchiveRoute: ArchiveRoute,
   CalendarRoute: CalendarRoute,
   GlossaryRoute: GlossaryRoute,
   MarketsRoute: MarketsRoute,
